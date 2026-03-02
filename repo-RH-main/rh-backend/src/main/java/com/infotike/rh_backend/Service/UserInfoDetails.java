@@ -19,9 +19,10 @@ public class UserInfoDetails implements UserDetails {
         this.email = userInfo.getEmail();
         this.password = userInfo.getPassword();
         this.authorities = List.of(
-                new SimpleGrantedAuthority(userInfo.getRole().name())
+                new SimpleGrantedAuthority("ROLE_" + userInfo.getRole().name())
         );
     }
+
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

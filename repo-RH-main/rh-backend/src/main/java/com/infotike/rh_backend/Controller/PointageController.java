@@ -1,95 +1,71 @@
 package com.infotike.rh_backend.Controller;
 
 import com.infotike.rh_backend.Entity.Pointage;
-import com.infotike.rh_backend.Entity.UserInfo;
 import com.infotike.rh_backend.Service.PointageService;
-import com.infotike.rh_backend.Service.UserInfoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/pointages")
 @RequiredArgsConstructor
-@CrossOrigin
+@CrossOrigin("*")
 public class PointageController {
 
     private final PointageService pointageService;
-    private final UserInfoService userInfoService;
 
-    // CREATE
-    @PostMapping("/ajouter/{userId}")
-    public ResponseEntity<Pointage> creer(
-            @PathVariable Long userId,
-            @RequestBody Pointage pointage) {
+    // ════ EMPLOYÉ ════
 
-        return ResponseEntity.ok(
-                pointageService.creerPointage(userId, pointage)
-        );
+    // Pointer entrée — heure automatique
+    @PostMapping("/entree/{userId}")
+    public ResponseEntity<?> pointerEntree(@PathVariable Long userId) {
+        try {
+            Pointage p = pointageService.pointerEntree(userId);
+            return ResponseEntity.ok(p);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
     }
 
-    // READ ALL
+    // Pointer sortie — heure automatique
+    @PostMapping("/sortie/{userId}")
+    public ResponseEntity<?> pointerSortie(@PathVariable Long userId) {
+        try {
+            Pointage p = pointageService.pointerSortie(userId);
+            return ResponseEntity.ok(p);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // Historique d'un employé
+    @GetMapping("/employe/{userId}")
+    public ResponseEntity<List<Pointage>> getByUser(@PathVariable Long userId) {
+        return ResponseEntity.ok(pointageService.getPointagesByUser(userId));
+    }
+
+    // ════ ADMIN ════
+
+    // Tous les pointages
     @GetMapping
     public ResponseEntity<List<Pointage>> getAll() {
-        return ResponseEntity.ok(
-                pointageService.getTousLesPointages()
-        );
+        return ResponseEntity.ok(pointageService.getAllPointages());
     }
 
-    // READ BY ID
-    @GetMapping("/{id}")
-    public ResponseEntity<Pointage> getById(@PathVariable Long id) {
-        return pointageService.getPointageById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    // Pointages du jour
+    @GetMapping("/aujourd-hui")
+    public ResponseEntity<List<Pointage>> getDuJour() {
+        return ResponseEntity.ok(pointageService.getPointagesDuJour());
     }
 
-    // READ BY EMPLOYE
-    @GetMapping("/employe/{userId}")
-    public ResponseEntity<List<Pointage>> getByUser(
-            @PathVariable Long userId) {
-
-        UserInfo user = userInfoService.getUser(userId);
-
-        return ResponseEntity.ok(
-                pointageService.getPointagesParUser(user)
-        );
-    }
-
-    // READ BY EMPLOYE + DATE
-    @GetMapping("/employe/{userId}/{date}")
-    public ResponseEntity<List<Pointage>> getByUserEtDate(
-            @PathVariable Long userId,
-            @PathVariable String date) {
-
-        UserInfo user = userInfoService.getUser(userId);
-
-        return ResponseEntity.ok(
-                pointageService.getPointagesParUserEtDate(
-                        user,
-                        LocalDate.parse(date)
-                )
-        );
-    }
-
-    // UPDATE
-    @PatchMapping("/{id}")
-    public ResponseEntity<Pointage> update(
-            @PathVariable Long id,
-            @RequestBody Pointage pointage) {
-
-        return ResponseEntity.ok(
-                pointageService.updatePointage(id, pointage)
-        );
-    }
-
-    // DELETE
+    // Supprimer
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
+    public ResponseEntity<?> delete(@PathVariable Long id) {
         pointageService.deletePointage(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
     }
 }

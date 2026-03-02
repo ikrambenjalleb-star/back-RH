@@ -28,15 +28,31 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http.csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**","/absences/**").permitAll()
-                        .anyRequest().authenticated()
-                )
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authenticationProvider(authenticationProvider())
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .build();
+        http.csrf(AbstractHttpConfigurer::disable);
+        // ← SUPPRIMÉ : http.cors(AbstractHttpConfigurer::disable)
+        // ← La classe cors.java gère maintenant le CORS correctement
+
+        http.authorizeHttpRequests(auth -> auth
+                .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/conges/**").permitAll()
+                .requestMatchers("/absences/**").permitAll()
+                .requestMatchers("/departements/**").permitAll()
+                .requestMatchers("/formations/**").permitAll()
+                .requestMatchers("/contrats/**").permitAll()
+                .requestMatchers("/pointages/**").permitAll()
+                .requestMatchers("/recrutements/**").permitAll()
+                .requestMatchers("/candidatures/**").permitAll()
+                .requestMatchers("/evolutions-carriere/**").permitAll()
+                .requestMatchers("/demandes-formation/**").permitAll()  // ← AJOUTÉ
+                .anyRequest().authenticated()
+        );
+
+        http.sessionManagement(session ->
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        http.authenticationProvider(authenticationProvider());
+        http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
     }
 
     @Bean

@@ -75,7 +75,11 @@ public class AbsenceController {
     // ==============================
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteAbsence(@PathVariable Long id) {
-        absenceService.deleteAbsence(id);
-        return ResponseEntity.ok("Absence deleted successfully");
+        try {
+            absenceService.deleteAbsence(id);
+            return ResponseEntity.ok("Absence deleted successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body("Absence non trouvée: " + id);
+        }
     }
 }

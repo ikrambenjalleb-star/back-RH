@@ -1,5 +1,6 @@
 package com.infotike.rh_backend.Config;
 
+import com.infotike.rh_backend.Entity.UserInfo;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -24,17 +25,20 @@ public class JwtService {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateToken(String email) {
+    public String generateToken(UserInfo user) {
         Map<String, Object> claims = new HashMap<>();
+        claims.put("id",        user.getId());
+        claims.put("role", user.getRole());  // Ajoute le rôle dans le JWT
+        claims.put("firstName", user.getFirstName());  // ← AJOUTÉ
+        claims.put("lastName",  user.getLastName());
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(email)
+                .setSubject(user.getEmail())
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 30)) // 30 min
+                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10))
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
-
     public String extractUserName(String token) {
         return extractClaim(token, Claims::getSubject);
     }

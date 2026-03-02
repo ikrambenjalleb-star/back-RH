@@ -33,6 +33,12 @@ public class UserInfoService implements UserDetailsService {
         userInfoRepository.save(userInfo);
         return "User added successfully";
     }
+    // Méthode pour récupérer par email
+    public UserInfo getByEmail(String email) {
+        return userInfoRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'email : " + email));
+    }
+
 
     public List<UserInfo> getAllUsers() {
         return userInfoRepository.findAll();
@@ -88,5 +94,8 @@ public class UserInfoService implements UserDetailsService {
     // 🔎 FIND BY EMAIL
     public Optional<UserInfo> findByEmail(String email) {
         return userInfoRepository.findByEmail(email);
+    }
+
+    public void save(UserInfo user) {
     }
 }

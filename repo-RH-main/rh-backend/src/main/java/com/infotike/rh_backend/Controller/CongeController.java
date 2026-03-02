@@ -5,59 +5,89 @@ import com.infotike.rh_backend.Service.CongeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/conges")
 @RequiredArgsConstructor
-@CrossOrigin
+@CrossOrigin("*")
 public class CongeController {
 
     private final CongeService congeService;
 
-    // CREATE
-    @PostMapping("/add/{userId}")
-    public ResponseEntity<Conge> createConge(
+    // ════ EMPLOYÉ ════
+
+    // Soumettre une demande
+    @PostMapping("/demande/{userId}")
+    public ResponseEntity<Conge> soumettreDemandeConge(
             @PathVariable Long userId,
             @RequestBody Conge conge) {
-
-        return ResponseEntity.ok(congeService.createConge(conge, userId));
+        return ResponseEntity.ok(congeService.soumettreDemandeConge(userId, conge));
     }
 
-    // READ ALL
+    // Mes demandes
+    @GetMapping("/employe/{userId}")
+    public ResponseEntity<List<Conge>> getMesConges(@PathVariable Long userId) {
+        return ResponseEntity.ok(congeService.getCongesByUserId(userId));
+    }
+
+    // ════ ADMIN ════
+
+    // Toutes les demandes
     @GetMapping
     public ResponseEntity<List<Conge>> getAllConges() {
         return ResponseEntity.ok(congeService.getAllConges());
     }
 
-    // READ BY ID
-    @GetMapping("/{id}")
-    public ResponseEntity<Conge> getCongeById(@PathVariable Long id) {
-        return congeService.getCongeById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    // Seulement EN_ATTENTE
+    @GetMapping("/en-attente")
+    public ResponseEntity<List<Conge>> getEnAttente() {
+        return ResponseEntity.ok(congeService.getDemandesEnAttente());
     }
 
-    // UPDATE (partiel)
-    @PatchMapping("/{id}")
-    public ResponseEntity<Conge> updateConge(
+    // Approuver ou refuser
+    @PutMapping("/{id}/statut")
+    public ResponseEntity<Conge> changerStatut(
             @PathVariable Long id,
-            @RequestBody Conge updatedConge) {
-
-        return ResponseEntity.ok(congeService.updateConge(id, updatedConge));
+            @RequestParam String statut,
+            @RequestParam(required = false) String commentaire) {
+        return ResponseEntity.ok(congeService.changerStatut(id, statut, commentaire));
     }
 
-    // DELETE
+    // Modifier solde manuellement
+    @PutMapping("/solde/{userId}")
+    public ResponseEntity<?> modifierSolde(
+            @PathVariable Long userId,
+            @RequestBody Map<String, Integer> body) {
+        congeService.modifierSolde(userId, body.get("solde"));
+        return ResponseEntity.ok(Map.of("message", "Solde mis à jour"));
+    }
+
+    // Simuler +2j manuellement (test)
+    @PostMapping("/simuler-mois")
+    public ResponseEntity<?> simulerMois() {
+        congeService.crediterTousLesEmployes();
+        return ResponseEntity.ok(Map.of("message", "+2 jours ajoutés à tous les employés actifs"));
+    }
+
+    // Supprimer
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteConge(@PathVariable Long id) {
+    public ResponseEntity<?> deleteConge(@PathVariable Long id) {
         congeService.deleteConge(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok().build();
+    }
+    // Initialiser tous les soldes automatiquement
+    @PostMapping("/initialiser-soldes")
+    public ResponseEntity<?> initialiserTousLesSoldes() {
+        congeService.initialiserTousLesSoldes();
+        return ResponseEntity.ok(Map.of("message", "Soldes initialisés automatiquement"));
     }
 
-    // READ BY USER
-    @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Conge>> getCongesByUser(@PathVariable Long userId) {
-        return ResponseEntity.ok(congeService.getCongesByUser(userId));
+    // Initialiser le solde d'un seul employé
+    @PostMapping("/initialiser-solde/{userId}")
+    public ResponseEntity<?> initialiserSolde(@PathVariable Long userId) {
+        congeService.initialiserSoldeDepuisEmbauche(userId);
+        return ResponseEntity.ok(Map.of("message", "Solde initialisé pour l'employé " + userId));
     }
 }

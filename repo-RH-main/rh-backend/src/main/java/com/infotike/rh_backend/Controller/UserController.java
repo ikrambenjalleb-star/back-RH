@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -29,60 +30,81 @@ public class UserController {
     @Autowired
     private JwtService jwtService;
 
-    // ✅ REGISTER
     @PostMapping("/register")
     public ResponseEntity<String> registerUser(@RequestBody UserInfo userInfo) {
-        return ResponseEntity.ok(userInfoService.addUser(userInfo));
+        System.out.println("=== REGISTER === " + userInfo.getEmail());
+        try {
+            String result = userInfoService.addUser(userInfo);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            if (e.getMessage() != null && e.getMessage().contains("Duplicate entry")) {
+                return ResponseEntity.badRequest().body("Email déjà utilisé");
+            }
+            return ResponseEntity.badRequest().body("Erreur: " + e.getMessage());
+        }
     }
 
-    // ✅ LOGIN
     @PostMapping("/login")
     public ResponseEntity<String> login(@RequestBody AuthRequest authRequest) {
-
+        System.out.println("=== LOGIN === " + authRequest.getEmail());
         Authentication auth = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         authRequest.getEmail(),
                         authRequest.getPassword()
                 )
         );
-
         if (auth.isAuthenticated()) {
-            String token = jwtService.generateToken(authRequest.getEmail());
+            UserInfo user = userInfoService.getByEmail(authRequest.getEmail());
+            String token = jwtService.generateToken(user);
+            System.out.println("Token généré: " + token.substring(0, 20) + "...");
             return ResponseEntity.ok(token);
         } else {
             throw new UsernameNotFoundException("Invalid user request");
         }
     }
 
-    // ✅ GET ALL USERS (ADMIN ONLY)
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UserInfo> getAllUsers() {
         return userInfoService.getAllUsers();
     }
 
-    // ✅ GET USER BY ID
-    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/users/{id}")
     public UserInfo getUser(@PathVariable Long id) {
         return userInfoService.getUser(id);
     }
 
-    // ✅ UPDATE PARTIEL
-    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/users/{id}")
     public ResponseEntity<UserInfo> updateUser(
             @PathVariable Long id,
-            @RequestBody UserInfo updatedUser
-    ) {
+            @RequestBody UserInfo updatedUser) {
         return ResponseEntity.ok(userInfoService.updateUser(id, updatedUser));
     }
 
-    // ✅ DELETE USER
-    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/users/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
-        userInfoService.deleteUser(id);
-        return ResponseEntity.ok("User deleted successfully");
+        try {
+            userInfoService.deleteUser(id);
+            return ResponseEntity.ok("User deleted successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body("Utilisateur non trouvé: " + id);
+        }
+    }
+    @GetMapping("/{id}/solde")
+    public ResponseEntity<?> getSolde(@PathVariable Long id) {
+        UserInfo user = userInfoService.getUser(id);
+        return ResponseEntity.ok(Map.of(
+                "soldeConge",   user.getSoldeConge()   != null ? user.getSoldeConge()   : 30,
+                "soldeUtilise", user.getSoldeUtilise() != null ? user.getSoldeUtilise() : 0,
+                "soldeRestant", (user.getSoldeConge() != null ? user.getSoldeConge() : 30)
+        ));
+    }
+
+    @PutMapping("/{id}/solde")
+    public ResponseEntity<?> updateSolde(@PathVariable Long id, @RequestBody Map<String, Integer> body) {
+        UserInfo user = userInfoService.getUser(id);
+        user.setSoldeConge(body.get("solde"));
+        userInfoService.save(user);
+        return ResponseEntity.ok(user);
     }
 }

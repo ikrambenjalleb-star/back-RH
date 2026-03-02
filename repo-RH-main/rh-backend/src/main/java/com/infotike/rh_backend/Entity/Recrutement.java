@@ -1,52 +1,49 @@
-
 package com.infotike.rh_backend.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDate;
 import java.util.List;
 
 @Entity
-    @Table(name = "recrutements")
-    @Getter
-    @Setter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public class Recrutement {
+@Table(name = "recrutements")
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+public class Recrutement {
 
-        @Id
-        @GeneratedValue(strategy = GenerationType.IDENTITY)
-        private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
+    private String poste;
 
-        private String poste;
+    @Column(length = 2000)
+    private String description;
 
-        @Column(length = 2000)
-        private String description;
+    private Integer experienceMin;
 
-        private Integer experienceMin;
+    @Enumerated(EnumType.STRING)
+    private TypeContrat typeContrat;
 
-        @Enumerated(EnumType.STRING)
-        private TypeContrat typeContrat;
+    private LocalDate datePublication;
 
-        private LocalDate datePublication;
+    @Enumerated(EnumType.STRING)
+    private StatutRecrutement statut;
 
-        @Enumerated(EnumType.STRING)
-        private StatutRecrutement statut;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "rh_id", nullable = false)
+    @JsonIgnoreProperties({"recrutements", "absences", "conges", "contrat",
+            "pointages", "condidatures", "formations",
+            "evolutionsCarriere", "password"})
+    private UserInfo user;
 
-        // 🔗 RH qui publie l’offre
-        @ManyToOne
-        @JoinColumn(name = "rh_id", nullable = false)
-        private UserInfo user;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "departement_id", nullable = false)
+    @JsonIgnoreProperties({"users", "recrutements"})
+    private Departement departement;
 
-        // 🔗 Département
-        @ManyToOne
-        @JoinColumn(name = "departement_id", nullable = false)
-        private Departement departement;
-
-
-        @OneToMany(mappedBy = "recrutement")
-        private List<Condidature> condidatures;
-
-    }
+    @OneToMany(mappedBy = "recrutement")
+    @JsonIgnore
+    private List<Condidature> condidatures;
+}

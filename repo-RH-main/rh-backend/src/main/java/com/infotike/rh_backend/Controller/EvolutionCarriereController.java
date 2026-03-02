@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/evolutions-carriere")
+@RequestMapping("/evolutions-carriere")
 @CrossOrigin(origins = "*")
 public class EvolutionCarriereController {
 

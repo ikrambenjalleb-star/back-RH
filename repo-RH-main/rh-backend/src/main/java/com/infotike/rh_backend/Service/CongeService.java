@@ -1,21 +1,19 @@
 package com.infotike.rh_backend.Service;
 
 import com.infotike.rh_backend.Entity.Conge;
-
 import java.util.List;
 import java.util.Optional;
 
 public interface CongeService {
-
-    Conge createConge(Conge conge, Long userId);
-
-    List<Conge> getAllConges();
-
+    Conge           soumettreDemandeConge(Long userId, Conge conge);
+    List<Conge>     getAllConges();
+    List<Conge>     getDemandesEnAttente();
+    Conge           changerStatut(Long id, String statut, String commentaire);
+    void            modifierSolde(Long userId, Integer nouveauSolde);
+    void            crediterTousLesEmployes(); // ← ajouté
     Optional<Conge> getCongeById(Long id);
-
-    Conge updateConge(Long id, Conge updatedConge);
-
-    void deleteConge(Long id);
-
-    List<Conge> getCongesByUser(Long userId);
+    List<Conge>     getCongesByUserId(Long userId);
+    void            deleteConge(Long id);
+    void initialiserSoldeDepuisEmbauche(Long userId);
+    void initialiserTousLesSoldes();
 }

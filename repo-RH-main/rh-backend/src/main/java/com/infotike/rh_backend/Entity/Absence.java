@@ -1,5 +1,6 @@
 package com.infotike.rh_backend.Entity;
-import com.infotike.rh_backend.Entity.TypeAbsence;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -7,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "absences")
@@ -20,29 +22,27 @@ public class Absence {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // 📅 Date début absence
-
     private LocalDate dateDebut;
-
-    // 📅 Date fin absence
-
     private LocalDate dateFin;
 
-    // 📌 Type d'absence (CONGE, MALADIE, SANS_SOLDE...)
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TypeAbsence type;
 
-
-    // 🔢 Nombre de jours (optionnel mais professionnel)
     private Integer nombreJours;
 
-
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "user_id")
-    private UserInfo user;
+    @JsonIgnoreProperties({"absences", "conges", "contrats", "pointages",
+            "recrutements", "condidatures", "formations",
+            "evolutionsCarriere", "password"})
+    private UserInfo user;  // ← @JsonIgnore retiré, remplacé par @JsonIgnoreProperties
 
-
-
-
+    @PrePersist
+    @PreUpdate
+    public void calculerNombreJours() {
+        if (dateDebut != null && dateFin != null) {
+            this.nombreJours = (int) ChronoUnit.DAYS.between(dateDebut, dateFin) + 1;
+        }
+    }
 }

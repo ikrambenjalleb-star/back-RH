@@ -1,31 +1,26 @@
 package com.infotike.rh_backend.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.time.LocalDate;
 import java.util.List;
 
 @Entity
 @Table(name = "formations")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class Formation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // Nom de la formation
     @Column(nullable = false)
     private String titre;
 
     @Column(length = 2000)
     private String description;
 
-    // Type : INTERNE / EXTERNE / EN_LIGNE
     @Enumerated(EnumType.STRING)
     private TypeFormation type;
 
@@ -35,24 +30,11 @@ public class Formation {
     @Column(nullable = false)
     private LocalDate dateFin;
 
-    // Organisme formateur
     private String organisme;
-
-    // Coût total
     private Double cout;
-
-    // Lieu de formation
     private String lieu;
-
-    // Nombre maximum de participants
     private Integer capaciteMax;
-
-
-    // Date de création
     private LocalDate dateCreation;
-
-
-
 
     @ManyToMany
     @JoinTable(
@@ -60,9 +42,13 @@ public class Formation {
             joinColumns = @JoinColumn(name = "formation_id"),
             inverseJoinColumns = @JoinColumn(name = "user_id")
     )
+    @JsonIgnoreProperties({"formations", "absences", "conges", "contrat",
+            "pointages", "recrutements", "condidatures",
+            "evolutionsCarriere", "password"})
     private List<UserInfo> participants;
 
-
-
-
+    @PrePersist
+    public void prePersist() {
+        if (dateCreation == null) dateCreation = LocalDate.now();
+    }
 }
